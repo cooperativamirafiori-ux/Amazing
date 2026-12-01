@@ -7,7 +7,7 @@ import { SERIE } from '@/lib/serie'
 import { codiceValido, normalizzaCodice, type TipoDonatore } from '@/lib/donatore'
 import { INFORMATIVA } from '@/lib/informativa'
 import { NATALE, TAGLIE, type Taglia } from '@/lib/natale'
-import { componiRighe, descriviRighe, totaleRighe, MISURE_SPILLE } from '@/lib/spille'
+import { componiRighe, descriviRighe, totaleRighe, grigliaDiVarianti, prezzoMinimo } from '@/lib/spille'
 import GrigliaSpille from './GrigliaSpille'
 
 const BONIFICO_IBAN = 'IT49O3609201600581979667619'
@@ -41,7 +41,8 @@ export default function CheckoutForm({ bene }: { bene: Bene }) {
   })
   const [pezzi, setPezzi] = useState(1)
   // Spille (bene a varianti): quante per soggetto|misura, in un unico ordine.
-  const aVarianti = !!bene.varianti
+  const griglia = grigliaDiVarianti(bene.varianti)
+  const aVarianti = !!griglia
   const [qta, setQta] = useState<Record<string, number>>({})
   const richiesta = Object.entries(qta)
     .filter(([, n]) => n > 0)
@@ -91,7 +92,7 @@ export default function CheckoutForm({ bene }: { bene: Bene }) {
       return setErrore("Per procedere è necessario dichiarare di aver letto l'informativa privacy.")
     }
     if (taglieOfferte.length && !taglia) return setErrore('Scegli la taglia')
-    if (aVarianti && pezziSpille === 0) return setErrore('Scegli almeno una spilla')
+    if (griglia && pezziSpille === 0) return setErrore(`Scegli almeno ${griglia.unita.uno}`)
     if (natale && !aVarianti && (pezzi < 1 || pezzi > maxPezzi)) {
       return setErrore(`Puoi scegliere da 1 a ${maxPezzi} pezzi`)
     }
@@ -226,7 +227,7 @@ export default function CheckoutForm({ bene }: { bene: Bene }) {
           <p className="text-sm text-brand-darker/70">
             {aVarianti ? (
               <>
-                Donazione da € {Math.min(...MISURE_SPILLE.map((m) => m.prezzo)).toFixed(2)} a spilla
+                Donazione da € {prezzoMinimo(griglia!).toFixed(2)} a {griglia!.unita.singolare}
               </>
             ) : (
               <>
@@ -238,9 +239,10 @@ export default function CheckoutForm({ bene }: { bene: Bene }) {
         </div>
       </div>
 
-      {aVarianti && (
+      {griglia && (
         <GrigliaSpille
           bene={bene}
+          griglia={griglia}
           qta={qta}
           onChange={(k, n) => setQta((q) => ({ ...q, [k]: Math.max(0, n) }))}
           totale={minimo}

@@ -69,19 +69,19 @@ export async function PATCH(
     }
 
     // Spille: scorta per soggetto|misura. Si modifica solo su un bene che ha
-    // già le varianti (lo crea scripts/crea-spille-natale.mjs).
+    // già le varianti (li creano scripts/crea-spille-natale.mjs e crea-prodotti-natale.mjs).
     if (body.varianti !== undefined && body.varianti !== null) {
       if (!attuale.varianti) {
         return NextResponse.json({ error: 'Questo prodotto non ha varianti' }, { status: 400 })
       }
       const varianti = leggiVarianti(body.varianti)
       if (!varianti) {
-        return NextResponse.json({ error: 'Indica la scorta di almeno una spilla' }, { status: 400 })
+        return NextResponse.json({ error: 'Indica la scorta di almeno una variante' }, { status: 400 })
       }
       for (const [k, gia] of Object.entries(attuale.vendutiVarianti)) {
         if (gia > 0 && (varianti[k] ?? 0) < gia) {
           return NextResponse.json(
-            { error: `${k}: scorta troppo bassa, ci sono già ${gia} spille prenotate o vendute.` },
+            { error: `${k}: scorta troppo bassa, ci sono già ${gia} pezzi prenotati o venduti.` },
             { status: 400 }
           )
         }

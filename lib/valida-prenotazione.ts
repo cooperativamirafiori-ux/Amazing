@@ -2,7 +2,7 @@
 import type { NuovaPrenotazione, MetodoPagamento } from '@/types'
 import { codiceValido, normalizzaCodice, type TipoDonatore } from '@/lib/donatore'
 import { isTaglia, NATALE } from '@/lib/natale'
-import { normalizzaRighe, SPILLE, type RigaRichiesta } from '@/lib/spille'
+import { normalizzaRighe, MAX_PEZZI_GRIGLIA, type RigaRichiesta } from '@/lib/spille'
 
 export function validaPrenotazione(
   body: any,
@@ -43,9 +43,9 @@ export function validaPrenotazione(
   let righe: RigaRichiesta[] | undefined
   if (body?.righe !== undefined && body?.righe !== null) {
     const r = normalizzaRighe(body.righe)
-    if (!r) return { ok: false, error: 'Selezione delle spille non valida' }
-    if (r.reduce((t, x) => t + x.pezzi, 0) > SPILLE.maxPezzi)
-      return { ok: false, error: `Massimo ${SPILLE.maxPezzi} spille per ordine` }
+    if (!r) return { ok: false, error: 'Selezione non valida' }
+    if (r.reduce((t, x) => t + x.pezzi, 0) > MAX_PEZZI_GRIGLIA)
+      return { ok: false, error: `Massimo ${MAX_PEZZI_GRIGLIA} pezzi per ordine` }
     righe = r
   }
 

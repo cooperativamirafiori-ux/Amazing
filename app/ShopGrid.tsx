@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import type { Bene } from '@/types'
 import { TAGLIE } from '@/lib/natale'
-import { MISURE_SPILLE, SOGGETTI_SPILLE } from '@/lib/spille'
+import { grigliaDiVarianti, prezzoMinimo } from '@/lib/spille'
 
 export default function ShopGrid({
   beni,
@@ -25,6 +25,7 @@ export default function ShopGrid({
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {beni.map((b) => {
         const natale = b.sezione === 'NATALE'
+        const griglia = grigliaDiVarianti(b.varianti)
         return (
           <article
             key={b.spItemId}
@@ -48,10 +49,13 @@ export default function ShopGrid({
               <h3 className="font-display text-lg font-bold text-brand-darker">{b.name}</h3>
               <p className="mt-1 flex-1 text-sm text-brand-darker/70">{b.description}</p>
 
-              {b.varianti && (
+              {griglia && (
                 <p className="mt-3 text-xs font-semibold text-brand-darker/70">
-                  {SOGGETTI_SPILLE.length} soggetti ·{' '}
-                  {MISURE_SPILLE.map((m) => m.nome.toLowerCase()).join(', ')} · scegli quante vuoi
+                  {griglia.misure.length > 1
+                    ? `${griglia.soggetti.length} soggetti · ${griglia.misure
+                        .map((m) => m.nome.toLowerCase())
+                        .join(', ')} · scegli quante vuoi`
+                    : `${griglia.soggetti.length} tipi · scegli quanti vuoi`}
                 </p>
               )}
 
@@ -79,17 +83,17 @@ export default function ShopGrid({
               <div className="mt-4 flex items-end justify-between">
                 <div>
                   <p className="text-xs uppercase tracking-wide text-brand/60">
-                    {b.varianti
-                      ? 'Donazione a spilla da'
+                    {griglia
+                      ? `Donazione a ${griglia.unita.singolare} da`
                       : b.flexibleAmount
                       ? 'Donazione minima'
                       : 'Donazione'}
-                    {natale && !b.varianti && ' a pezzo'}
+                    {natale && !griglia && ' a pezzo'}
                   </p>
                   <p className="text-2xl font-bold text-brand">
                     €{' '}
-                    {(b.varianti
-                      ? Math.min(...MISURE_SPILLE.map((m) => m.prezzo))
+                    {(griglia
+                      ? prezzoMinimo(griglia)
                       : b.price
                     ).toFixed(2)}
                   </p>

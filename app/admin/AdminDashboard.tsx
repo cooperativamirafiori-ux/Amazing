@@ -5,9 +5,11 @@ import type { Bene, Prenotazione, StatoPagamento } from '@/types'
 import { isPersonaGiuridica } from '@/lib/donatore'
 import { TAGLIE, descriviBene, sommaTaglie, type ScortaTaglie, type Taglia } from '@/lib/natale'
 import {
-  MISURE_SPILLE,
-  SOGGETTI_SPILLE,
+  QUADERNI,
   chiaveVariante,
+  grigliaDiVarianti,
+  nomeVariante,
+  righeScorta,
   type ScortaVarianti,
 } from '@/lib/spille'
 
@@ -593,14 +595,17 @@ function DispTaglie({ b }: { b: Bene }) {
   )
 }
 
-/** Spille: quante varianti in vendita e quali sono esaurite. */
+/** Prodotti a griglia (spille, quaderni): varianti in vendita ed esaurite. */
 function DispVarianti({ b }: { b: Bene }) {
+  const g = grigliaDiVarianti(b.varianti) ?? QUADERNI
   const chiavi = Object.keys(b.varianti ?? {})
-  const esaurite = SOGGETTI_SPILLE.flatMap((sg) =>
-    MISURE_SPILLE.filter((m) => {
-      const k = chiaveVariante(sg.codice, m.codice)
-      return b.varianti?.[k] !== undefined && (b.disponibiliVarianti[k] ?? 0) <= 0
-    }).map((m) => `${sg.nome} ${m.codice}`)
+  const esaurite = righeScorta(g).flatMap((sg) =>
+    g.misure
+      .filter((m) => {
+        const k = chiaveVariante(sg.codice, m.codice)
+        return b.varianti?.[k] !== undefined && (b.disponibiliVarianti[k] ?? 0) <= 0
+      })
+      .map((m) => nomeVariante({ soggetto: sg, misura: m }))
   )
   return (
     <div className="mt-1 whitespace-normal text-[11px] text-brand-darker/60">
@@ -823,7 +828,7 @@ const VUOTO = {
   taglie: { S: '', M: '', L: '', XL: '' } as Record<Taglia, string>,
   /**
    * Spille (bene a varianti): scorta per soggetto|misura come testo del campo.
-   * Vuoto = bene senza varianti. Si crea con scripts/crea-spille-natale.mjs.
+   * Vuoto = bene senza varianti. Si creano con scripts/crea-spille-natale.mjs e crea-prodotti-natale.mjs.
    */
   varianti: {} as Record<string, string>,
 }
@@ -866,10 +871,10 @@ function beneToForm(b: Bene): FormBene {
     taglie: Object.fromEntries(
       TAGLIE.map((t) => [t, b.taglie?.[t] !== undefined ? String(b.taglie[t]) : ''])
     ) as Record<Taglia, string>,
-    varianti: b.varianti
+    varianti: grigliaDiVarianti(b.varianti)
       ? Object.fromEntries(
-          SOGGETTI_SPILLE.flatMap((s) =>
-            MISURE_SPILLE.map((m) => {
+          righeScorta(grigliaDiVarianti(b.varianti)!).flatMap((s) =>
+            grigliaDiVarianti(b.varianti)!.misure.map((m) => {
               const k = chiaveVariante(s.codice, m.codice)
               return [k, b.varianti![k] !== undefined ? String(b.varianti![k]) : '']
             })
@@ -888,6 +893,8 @@ function Catalogo() {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState('')
+  /** Griglia (spille/quaderni) del bene in modifica, null per gli altri beni. */
+  const grigliaForm = Object.keys(form.varianti).length ? grigliaDiVarianti(editing?.varianti) : null
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -927,15 +934,15 @@ function Catalogo() {
     const aVarianti = Object.keys(form.varianti).length > 0
     const varianti = variantiDaForm(form)
     if (aVarianti) {
-      if (!Object.keys(varianti).length) return setMsg('Indica la scorta di almeno una spilla.')
+      if (!Object.keys(varianti).length) return setMsg('Indica la scorta di almeno una variante.')
       for (const [k, n] of Object.entries(varianti)) {
         const gia = editing?.vendutiVarianti[k] ?? 0
         if (!Number.isInteger(n) || n < 0) return setMsg(`Scorta non valida (${k}).`)
-        if (n < gia) return setMsg(`${k}: ci sono già ${gia} spille prenotate o vendute.`)
+        if (n < gia) return setMsg(`${k}: ci sono già ${gia} pezzi prenotati o venduti.`)
       }
       for (const [k, gia] of Object.entries(editing?.vendutiVarianti ?? {}))
         if (gia > 0 && varianti[k] === undefined)
-          return setMsg(`${k}: ci sono già spille prenotate, non si può togliere.`)
+          return setMsg(`${k}: ci sono già pezzi prenotati, non si può togliere.`)
     }
     const conTaglie = natale && form.conTaglie && !aVarianti
     const taglie = taglieDaForm(form)
@@ -1099,31 +1106,35 @@ function Catalogo() {
             Il prodotto ha le taglie (S, M, L, XL)
           </label>
         )}
-        {Object.keys(form.varianti).length > 0 ? (
+        {grigliaForm ? (
           <div className="mt-3 text-sm">
-            <span className="mb-1 block font-semibold text-brand-darker">Scorta per spilla</span>
+            <span className="mb-1 block font-semibold text-brand-darker">
+              Scorta per {grigliaForm.unita.singolare}
+            </span>
             <span className="mb-2 block text-xs text-brand-darker/60">
-              Donazione per misura fissata nel codice:{' '}
-              {MISURE_SPILLE.map((m) => `${m.nome.toLowerCase()} € ${m.prezzo}`).join(', ')}. Il
-              prezzo qui sopra è solo indicativo. Campo vuoto = non in vendita.
+              Donazione fissata nel codice:{' '}
+              {grigliaForm.misure
+                .map((m) => `${m.nome ? `${m.nome.toLowerCase()} ` : ''}€ ${m.prezzo}`)
+                .join(', ')}
+              . Il prezzo qui sopra è solo indicativo. Campo vuoto = non in vendita.
             </span>
             <div className="max-h-80 overflow-y-auto rounded-lg border border-brand/10">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-brand-bg text-brand-darker/70">
                   <tr>
                     <th className="px-2 py-1 text-left">Soggetto</th>
-                    {MISURE_SPILLE.map((m) => (
+                    {grigliaForm.misure.map((m) => (
                       <th key={m.codice} className="w-14 px-1 py-1 text-center">
-                        {m.codice}
+                        {m.nome ? m.codice : 'Pz'}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {SOGGETTI_SPILLE.map((sg) => (
+                  {righeScorta(grigliaForm).map((sg) => (
                     <tr key={sg.codice} className="border-t border-brand/5">
                       <td className="px-2 py-1 text-brand-darker">{sg.nome}</td>
-                      {MISURE_SPILLE.map((m) => {
+                      {grigliaForm.misure.map((m) => {
                         const k = chiaveVariante(sg.codice, m.codice)
                         const gia = editing?.vendutiVarianti[k] ?? 0
                         return (
@@ -1154,7 +1165,7 @@ function Catalogo() {
               </table>
             </div>
             <span className="mt-1 block text-xs text-brand-darker/60">
-              Totale: {Object.values(variantiDaForm(form)).reduce((t, n) => t + n, 0)} spille.
+              Totale: {Object.values(variantiDaForm(form)).reduce((t, n) => t + n, 0)} {grigliaForm.unita.plurale}.
             </span>
           </div>
         ) : doveDi(form) === 'NATALE' && form.conTaglie ? (

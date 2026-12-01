@@ -57,7 +57,9 @@ import {
   componiRighe,
   totaleRighe,
   infoVariante,
-  SPILLE,
+  nomeVariante,
+  grigliaDiVarianti,
+  perScorta,
   type ScortaVarianti,
   type RigaRichiesta,
 } from '@/lib/spille'
@@ -386,13 +388,14 @@ async function adjustVarianti(
     if (!bene.varianti) throw new Error('Il prodotto non ha varianti')
 
     const vv: ScortaVarianti = { ...bene.vendutiVarianti }
-    for (const r of righe) {
+    // Tote bag: più stampe pescano dalla stessa scorta comune per manico.
+    for (const r of perScorta(righe)) {
       if (segno > 0) {
-        if (bene.varianti[r.chiave] === undefined) throw new Error('Spilla non disponibile')
+        if (bene.varianti[r.chiave] === undefined) throw new Error('Articolo non disponibile')
         const disp = bene.disponibiliVarianti[r.chiave] ?? 0
         if (disp < r.pezzi) {
           const info = infoVariante(r.chiave)
-          const nome = info ? `${info.soggetto.nome} ${info.misura.nome.toLowerCase()}` : r.chiave
+          const nome = info ? nomeVariante(info) : r.chiave
           throw new Error(disp <= 0 ? `${nome}: esaurita` : `${nome}: disponibili solo ${disp}`)
         }
       }
@@ -463,20 +466,26 @@ export async function creaPrenotazione(
 
   // Spille (bene a varianti): l'ordine è fatto di righe soggetto|misura.
   const richiesta: RigaRichiesta[] = bene.varianti ? p.righe ?? [] : []
+  const griglia = bene.varianti ? grigliaDiVarianti(bene.varianti) : null
   if (bene.varianti) {
-    if (!richiesta.length) return { error: 'Scegli almeno una spilla' }
+    if (!griglia) return { error: 'Prodotto non configurato' }
+    if (!richiesta.length) return { error: `Scegli almeno ${griglia.unita.uno}` }
     for (const r of richiesta) {
-      if (bene.varianti[r.chiave] === undefined) return { error: 'Spilla non disponibile' }
+      if (infoVariante(r.chiave)?.griglia.id !== griglia.id) return { error: 'Articolo non disponibile' }
+    }
+    // Scorte controllate per chiave di scorta (comune per le tote bag).
+    for (const r of perScorta(richiesta)) {
+      const info = infoVariante(r.chiave)!
+      if (bene.varianti[r.chiave] === undefined) return { error: 'Articolo non disponibile' }
       const disp = bene.disponibiliVarianti[r.chiave] ?? 0
       if (disp < r.pezzi) {
-        const info = infoVariante(r.chiave)!
-        const nome = `${info.soggetto.nome} ${info.misura.nome.toLowerCase()}`
+        const nome = nomeVariante(info)
         return { error: disp <= 0 ? `${nome}: esaurita` : `${nome}: disponibili solo ${disp}` }
       }
     }
   }
   const righe = componiRighe(richiesta)
-  const maxPezzi = bene.varianti ? SPILLE.maxPezzi : NATALE.maxPezzi
+  const maxPezzi = griglia ? griglia.maxPezzi : NATALE.maxPezzi
   const pezzi = bene.varianti
     ? richiesta.reduce((s, r) => s + r.pezzi, 0)
     : natale
