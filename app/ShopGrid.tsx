@@ -52,7 +52,7 @@ export default function ShopGrid({
               {griglia && (
                 <p className="mt-3 text-xs font-semibold text-brand-darker/70">
                   {griglia.misure.length > 1
-                    ? `${griglia.soggetti.length} soggetti · ${griglia.misure
+                    ? `${griglia.soggetti.length} ${griglia.nomeSoggetti ?? 'soggetti'} · ${griglia.misure
                         .map((m) => m.nome.toLowerCase())
                         .join(', ')} · scegli quante vuoi`
                     : `${griglia.soggetti.length} tipi · scegli quanti vuoi`}

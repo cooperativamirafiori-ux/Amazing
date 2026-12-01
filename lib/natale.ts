@@ -36,11 +36,11 @@ export const NATALE = {
   percorso: '/natale',
   ritornoLabel: 'Torna ai regali di Natale',
   /**
-   * Banner in home verso /natale. Spento finché il catalogo non è completo
-   * (2026-11-26): la pagina /natale resta raggiungibile con il link diretto.
-   * Rimettere a true per pubblicarlo.
+   * Banner in home verso /natale. Spento dal 2026-11-26 finché il catalogo non
+   * era completo, riacceso il 2026-12-01. Con false la pagina /natale resta
+   * raggiungibile solo con il link diretto.
    */
-  bannerAttivo: false,
+  bannerAttivo: true,
   /** Massimo pezzi per singolo ordine (oltre si fanno più ordini). */
   maxPezzi: 20,
 }

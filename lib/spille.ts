@@ -56,6 +56,8 @@ export interface Griglia {
   scortaIniziale: number
   /** Massimo di pezzi in un singolo ordine. */
   maxPezzi: number
+  /** Come chiamare i soggetti nella scheda prodotto (default "soggetti"). */
+  nomeSoggetti?: string
   /**
    * Scorta in comune tra tutti i soggetti, per misura (es. tote bag fatte su
    * ordinazione: conta solo quante a manico lungo e quante a manico corto,
@@ -183,6 +185,7 @@ export const TOTE: Griglia = {
   ],
   scortaIniziale: 0,
   scortaComune: { codice: 'T-TUTTE', scorta: { L: 58, C: 25 } },
+  nomeSoggetti: 'stampe',
   maxPezzi: 50,
   nota: "Le borse vengono realizzate dopo l'ordine.",
   copertina: imgT('copertina'),

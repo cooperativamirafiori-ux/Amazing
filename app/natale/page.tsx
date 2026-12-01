@@ -45,7 +45,7 @@ export default async function NatalePage() {
             {NATALE.sottotitolo}
           </p>
           <p className="mx-auto mt-4 max-w-2xl text-white/85">
-            Magliette, borse e altri prodotti fatti da noi. Scegli il regalo con una donazione
+            Spille, quaderni, borse, agende e libri fatti da noi. Scegli il regalo con una donazione
             liberale: riceverai via email una ricevuta valida ai fini fiscali.
           </p>
         </div>
